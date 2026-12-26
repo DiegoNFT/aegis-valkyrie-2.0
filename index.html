@@ -380,6 +380,17 @@
 
     #creator-modal { z-index: 50; }
 
+    #help-modal { z-index: 55; }
+
+    .skin-title {
+      margin: 10px 0 0;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: var(--accent-gold);
+    }
+
     .skin-row {
       display: flex;
       flex-wrap: wrap;
@@ -509,6 +520,36 @@
     }
 
     #btn-touch-dash { position: relative; overflow: hidden; }
+
+    #btn-immortal {
+      position: relative;
+      overflow: hidden;
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fde68a, #b45309);
+      border: 2px solid #fef3c7;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.6);
+      cursor: pointer;
+    }
+
+    #btn-immortal:active { transform: scale(0.92); }
+
+    #btn-immortal .dash-cd {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(rgba(2, 6, 23, 0.78) var(--cd, 0%), transparent 0);
+      pointer-events: none;
+    }
+
+    #btn-immortal .dash-label { position: relative; z-index: 1; pointer-events: none; }
+
+    #btn-immortal.dash-ready { box-shadow: 0 0 22px rgba(250, 204, 21, 0.95); }
 
     #btn-touch-dash .dash-cd {
       position: absolute;
@@ -979,6 +1020,7 @@
 
       <div class="bottom-right-controls">
         <button type="button" id="btn-touch-dash"><span class="dash-cd"></span><span class="dash-label">DASH</span></button>
+        <button type="button" id="btn-immortal"><span class="dash-cd"></span><span class="dash-label">ESCUDO</span></button>
       </div>
     </div>
   </div>
@@ -1000,6 +1042,7 @@
         <button type="button" class="btn-secondary" id="lay-sel-joy">JOYSTICK</button>
         <button type="button" class="btn-secondary" id="lay-sel-dash">DASH</button>
         <button type="button" class="btn-secondary" id="lay-sel-map">MINIMAPA</button>
+        <button type="button" class="btn-secondary" id="lay-sel-imm">ESCUDO</button>
       </div>
       <label class="layout-label"><span>Tamaño</span><span id="lay-size-val"></span></label>
       <input type="range" id="lay-size" min="40" max="180" value="100">
@@ -1009,6 +1052,24 @@
         <button type="button" class="btn-primary" id="lay-save">GUARDAR</button>
         <button type="button" class="btn-secondary" id="lay-reset">RESTABLECER</button>
         <button type="button" class="btn-secondary" id="lay-cancel">CANCELAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AYUDA -->
+  <div class="modal-backdrop" id="help-modal">
+    <div class="layout-panel">
+      <h3 class="layout-title">CÓMO JUGAR</h3>
+      <p class="layout-hint"><strong>PC</strong></p>
+      <p class="layout-hint">Flechas o WASD: mover la nave</p>
+      <p class="layout-hint">Espacio: DASH (esquivar)</p>
+      <p class="layout-hint">Enter: escudo invencible (al desbloquearlo)</p>
+      <p class="layout-hint">F: disparo automático</p>
+      <p class="layout-hint">P o Esc: pausa</p>
+      <p class="layout-hint"><strong>Celular</strong></p>
+      <p class="layout-hint">Joystick para mover. DASH y ESCUDO están abajo, a los lados.</p>
+      <div class="btn-row">
+        <button type="button" class="btn-primary" id="btn-help-close">ENTENDIDO</button>
       </div>
     </div>
   </div>
@@ -1039,6 +1100,7 @@
         </div>
       </div>
 
+      <p class="skin-title">Elige tu nave para empezar</p>
       <div class="skin-row" id="skin-row">
         <button type="button" class="skin-btn active" data-skin="caza"><canvas class="skin-prev" width="90" height="90" data-skin="caza"></canvas><span>CAZA AEGIS</span></button>
         <button type="button" class="skin-btn" data-skin="fragata"><canvas class="skin-prev" width="90" height="90" data-skin="fragata"></canvas><span>FRAGATA VALKYRIE</span></button>
@@ -1046,6 +1108,7 @@
       </div>
       <div class="btn-row">
         <button type="button" class="btn-primary" id="btn-start">DESPLEGAR MECHA</button>
+        <button type="button" class="btn-secondary" id="btn-help">CÓMO JUGAR</button>
       </div>
     </div>
   </div>
@@ -1265,6 +1328,24 @@
         } catch (e) {}
       },
 
+      tickTerror(s) {
+        // Bajo grave y disonante, latido lento y notas que bajan
+        if (s === 0) {
+          this.playTone(55, 'sawtooth', 1.6, 0.05, 48);
+          this.playTone(77.8, 'sawtooth', 1.6, 0.035, 74);
+        }
+        if (s % 8 === 0) {
+          this.playTone(70, 'sine', 0.25, 0.12, 40);
+          this.playTone(60, 'sine', 0.25, 0.1, 36, 0.18);
+        }
+        const notes = [311.1, 293.7, 277.2, 246.9];
+        if (s % 8 === 4) {
+          const n = notes[(s / 8) % 4];
+          this.playTone(n, 'square', 0.6, 0.03, n * 0.5);
+        }
+        if (s % 16 === 10) this.playNoise(0.8, 0.03, 200);
+      },
+
       tickRetro(s) {
         // Pista 8-bit original (composición propia, sin copyright)
         const lead = [
@@ -1289,7 +1370,11 @@
         const s = this.step % 32;
         this.step++;
 
-        const useDoom = this.musicMode === 'DOOM' || (state.enemies.some(e => e.isBoss));
+        if (state.enemies.some(e => e.isBoss)) {
+          this.tickTerror(s);
+          return;
+        }
+        const useDoom = this.musicMode === 'DOOM';
         if (this.musicMode === 'RETRO' && !useDoom) {
           this.tickRetro(s);
           return;
@@ -1373,6 +1458,33 @@
         this.init();
         this.playTone(260, 'sine', 0.16, 0.05, 880);
         this.playNoise(0.12, 0.03, 1800);
+      },
+
+      impact() {
+        if (!this.sfxEnabled || state.mode !== 'playing') return;
+        this.init();
+        this.playTone(90, 'sine', 0.5, 0.18, 40);
+        this.playNoise(0.35, 0.12, 300);
+      },
+
+      thunder() {
+        if (!this.sfxEnabled || state.mode !== 'playing') return;
+        this.init();
+        this.playNoise(0.5, 0.16, 1200);
+        this.playTone(160, 'sawtooth', 0.35, 0.05, 50);
+      },
+
+      shimmer() {
+        if (!this.sfxEnabled || state.mode !== 'playing') return;
+        this.init();
+        this.playTone(880, 'sine', 0.5, 0.05, 1760);
+        this.playTone(1320, 'triangle', 0.4, 0.03, 2640, 0.08);
+      },
+
+      drone() {
+        if (!this.sfxEnabled || state.mode !== 'playing') return;
+        this.init();
+        this.playTone(1100, 'square', 0.05, 0.015, 600);
       },
 
       laser() {
@@ -1604,7 +1716,7 @@
     // =========================================================================
     const DECADE_BOSS_CATALOG = {
       1: {
-        name: 'SERAFÍN CRONOS-Ω',
+        name: 'Jefe Cronos',
         desc: 'Coloso alado de fase temporal. Despliega hélices globales, barridos de pasillo y ondas expansivas.',
         color: '#f43f5e',
         accent: '#fde047',
@@ -1613,7 +1725,7 @@
         shape: 'seraph'
       },
       2: {
-        name: 'HIDRA DEL VACÍO-X',
+        name: 'Jefe Hidra',
         desc: 'Leviatán biomecánico de 5 núcleos. Satura el laberinto con ráfagas globales convergentes.',
         color: '#a855f7',
         accent: '#38bdf8',
@@ -1622,7 +1734,7 @@
         shape: 'hydra'
       },
       3: {
-        name: 'ARCONTE TESLA-IX',
+        name: 'Jefe Tesla',
         desc: 'Monolito electromagnético blindado. Alterna estrellas globales de plasma y lanzas de precisión.',
         color: '#06b6d4',
         accent: '#facc15',
@@ -1631,7 +1743,7 @@
         shape: 'archon'
       },
       0: {
-        name: 'EMPERADOR SUPERNOVA',
+        name: 'Jefe Supernova',
         desc: 'Núcleo estelar supremo. Domina toda la arena con tormentas solares en 3 fases tácticas.',
         color: '#f97316',
         accent: '#fef08a',
@@ -1672,8 +1784,8 @@
         angle: -Math.PI / 2,
         hp: 100,
         maxHp: 100,
-        shield: 40,
-        maxShield: 40,
+        shield: 0,
+        maxShield: 0,
         shieldRegenDelay: 0,
         speed: 265,
         fireRate: 0.17,
@@ -1685,6 +1797,11 @@
         orbitDrones: 0,
         droneAngle: 0,
         laserLevel: 0,
+        defDrones: 0,
+        defTimers: [0, 0, 0],
+        immortalLevel: 0,
+        immortalTimer: 0,
+        immCooldown: 0,
         skin: state.selectedSkin || 'caza',
         dashCooldown: 0,
         dashMaxCooldown: 1.5,
@@ -1709,6 +1826,12 @@
       state.bhPending = false;
       state.spikes = [];
       state.doors = [];
+      state.bolts = [];
+      state.meteors = [];
+      state.craters = [];
+      state.debris = [];
+      state.meteorTimer = undefined;
+      state.hazardTimer = undefined;
       state.spikeGrowTimer = 5;
       state.particles = [];
       state.skillCounts = {};
@@ -1858,7 +1981,7 @@
         const boss = {
           type: 'tri_boss',
           shape: 'warden',
-          name: `GUARDIÁN TÁCTICO MK-${tier}`,
+          name: `Guardián ${tier}`,
           isBoss: true,
           isDecadeBoss: false,
           x: pos.x,
@@ -2009,7 +2132,7 @@
     function setupWave(waveNum) {
       state.wave = waveNum;
       if (waveNum > 1 && waveNum % 5 === 0) regenerateLevelMap();
-      if (waveNum % 2 === 0) addSpikes(2);
+      addSpikes(3 + waveNum);
       state.bhPending = waveNum >= 5;
       spawnLevelDoors(3);
       const isDecadeBossWave = (waveNum % 10 === 0);
@@ -2127,38 +2250,50 @@
     const UPGRADE_POOL = [
       {
         id: 'multishot',
-        name: 'Cañón Dispersor',
+        name: 'Disparo múltiple',
         desc: '+1 proyectil simultáneo en abanico táctico.',
         apply: (p) => { p.multiShot = Math.min(7, p.multiShot + 1); }
       },
       {
         id: 'firerate',
-        name: 'Sobrecarga de Cadencia',
+        name: 'Disparo rápido',
         desc: 'Aumenta un 18% la velocidad de disparo del rifle de plasma.',
         apply: (p) => { p.fireRate = Math.max(0.055, p.fireRate * 0.82); }
       },
       {
         id: 'damage',
-        name: 'Núcleo de Antimateria',
+        name: 'Más daño',
         desc: '+25% de daño por impacto en todas tus armas.',
         apply: (p) => { p.damage = Math.round(p.damage * 1.25); }
       },
       {
         id: 'drones',
-        name: 'Drones Orbitales Funnels',
+        name: 'Drones de apoyo',
         desc: 'Añade un dron autónomo que orbita y dispara al enemigo más cercano.',
         apply: (p) => { p.orbitDrones = Math.min(6, p.orbitDrones + 1); }
       },
       {
+        id: 'immortal',
+        name: 'Escudo invencible',
+        desc: 'Desbloquea el botón ESCUDO (2 s). Cada mejora suma 0.5 s (máx. 4 mejoras).',
+        apply: (p) => { p.immortalLevel = Math.min(5, p.immortalLevel + 1); }
+      },
+      {
+        id: 'defdrone',
+        name: 'Dron de defensa',
+        desc: 'Un dron verde que destruye proyectiles enemigos (cada 3 disparos). Máx. 3.',
+        apply: (p) => { p.defDrones = Math.min(3, p.defDrones + 1); }
+      },
+      {
         id: 'laser',
-        name: 'Cañón Láser',
+        name: 'Láser',
         desc: 'Rayo rojo que llega hasta el borde de la pantalla. Cada vez aumenta el daño y el grosor (máx. 4 veces).',
         apply: (p) => { p.laserLevel = Math.min(4, p.laserLevel + 1); }
       },
       {
         id: 'armor',
-        name: 'Blindaje y Escudo Aegis',
-        desc: '+30 HP máximo, +25 Escudo y reparación inmediata del 45% de vida.',
+        name: 'Más vida y escudo',
+        desc: '+30 HP máximo, escudo +25 (lo activa si aún no la tienes) y reparación del 45% de vida.',
         apply: (p) => {
           p.maxHp += 30;
           p.maxShield += 25;
@@ -2168,7 +2303,7 @@
       },
       {
         id: 'thrusters',
-        name: 'Propulsores Vernier',
+        name: 'Más velocidad',
         desc: '+14% velocidad de movimiento y -18% enfriamiento del Dash.',
         apply: (p) => {
           p.speed = Math.round(p.speed * 1.14);
@@ -2182,7 +2317,7 @@
       SoundEngine.pauseForUpgrade();
       SoundEngine.electricUnlock();
 
-      const availablePool = UPGRADE_POOL.filter(u => !(u.id === 'laser' && state.player.laserLevel >= 4));
+      const availablePool = UPGRADE_POOL.filter(u => !(u.id === 'defdrone' && (state.player.defDrones >= 3 || !(state.wave === 5 || state.wave >= 10))) && !(u.id === 'laser' && state.player.laserLevel >= 4) && !(u.id === 'immortal' && state.player.immortalLevel >= 5));
       const shuffled = [...availablePool].sort(() => Math.random() - 0.5).slice(0, 3);
       const container = document.getElementById('upgrade-cards');
       container.innerHTML = '';
@@ -2233,6 +2368,31 @@
           color
         });
       }
+    }
+
+    function triggerImmortal() {
+      const p = state.player;
+      if (!p || isLayoutEditing || state.mode !== 'playing') return;
+      if (p.immortalLevel <= 0) return;
+      if (p.immCooldown > 0) return;
+      p.immortalTimer = 1.5 + 0.5 * p.immortalLevel;
+      p.immCooldown = 15;
+      addParticles(p.x, p.y, '#facc15', 14, 200);
+      SoundEngine.shimmer();
+    }
+
+    function updateImmortalButton() {
+      const btn = document.getElementById('btn-immortal');
+      const p = state.player;
+      if (!btn || !p) return;
+      const left = Math.max(0, p.immCooldown);
+      const ready = left <= 0;
+      btn.style.display = p.immortalLevel > 0 ? '' : 'none';
+      btn.style.setProperty('--cd', (ready ? 0 : (left / 15) * 100).toFixed(1) + '%');
+      btn.classList.toggle('dash-ready', ready);
+      const label = btn.querySelector('.dash-label');
+      const text = p.immortalTimer > 0 ? 'ACTIVO' : (ready ? 'ESCUDO' : left.toFixed(1) + 's');
+      if (label && label.textContent !== text) label.textContent = text;
     }
 
     function triggerDash() {
@@ -2308,6 +2468,10 @@
       const e = state.enemies[j];
       SoundEngine.explosion();
       addParticles(e.x, e.y, e.color, e.isBoss ? 32 : 14, e.isBoss ? 320 : 190);
+      addParticles(e.x, e.y, '#94a3b8', e.isBoss ? 16 : 8, e.isBoss ? 300 : 200);
+      addParticles(e.x, e.y, '#fde047', e.isBoss ? 14 : 6, e.isBoss ? 360 : 240);
+      if (!state.shockwaves) state.shockwaves = [];
+      state.shockwaves.push({ x: e.x, y: e.y, t0: performance.now(), max: e.isBoss ? 190 : 90, color: e.color });
       state.score += e.score;
       state.kills += 1;
       if (e.isBoss) {
@@ -2361,6 +2525,59 @@
       }
     }
 
+    function drawShockwaves() {
+      if (!state.shockwaves) return;
+      const now = performance.now();
+      for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+        const sw = state.shockwaves[i];
+        const age = (now - sw.t0) / 420;
+        if (age >= 1) {
+          state.shockwaves.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = 1 - age;
+        ctx.strokeStyle = sw.color;
+        ctx.lineWidth = 4 * (1 - age) + 1;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.max * age, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Flecha en el borde de la pantalla que apunta al jefe si está fuera de vista
+    function drawBossIndicator() {
+      const boss = state.enemies.find((e) => e.isBoss);
+      if (!boss || !state.player) return;
+      const zoom = getCameraZoom();
+      const halfW = (canvas.width / 2) / zoom;
+      const halfH = (canvas.height / 2) / zoom;
+      const dx = boss.x - state.camera.x;
+      const dy = boss.y - state.camera.y;
+      const m = 60 / zoom;
+      if (Math.abs(dx) <= halfW - m && Math.abs(dy) <= halfH - m) return;
+      const t = Math.min(
+        Math.abs(dx) > 0.001 ? (halfW - m) / Math.abs(dx) : Infinity,
+        Math.abs(dy) > 0.001 ? (halfH - m) / Math.abs(dy) : Infinity
+      );
+      const ex = state.camera.x + dx * t;
+      const ey = state.camera.y + dy * t;
+      const ang = Math.atan2(dy, dx);
+      const size = 34;
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.rotate(ang);
+      ctx.fillStyle = boss.color;
+      ctx.beginPath();
+      ctx.moveTo(size * 0.6, 0);
+      ctx.lineTo(-size * 0.4, -size * 0.45);
+      ctx.lineTo(-size * 0.4, size * 0.45);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
     function drawLaserBeams() {
       if (!state.laserBeams) return;
       const now = performance.now();
@@ -2396,6 +2613,7 @@
     function damagePlayer(amount) {
       const p = state.player;
       if (p.invulnTimer > 0) return;
+      if (p.immortalTimer > 0) return;
 
       p.invulnTimer = 0.25;
       p.hitShakeUntil = performance.now() + 220;
@@ -2427,6 +2645,496 @@
     // =========================================================================
     // AGUJERO NEGRO DINÁMICO (desde la oleada 5, crece cada 5 oleadas)
     // =========================================================================
+    // =========================================================================
+    // PELIGROS: tormenta de meteoritos y tormenta eléctrica
+    // =========================================================================
+    function addShock(x, y, max, color) {
+      if (!state.shockwaves) state.shockwaves = [];
+      state.shockwaves.push({ x, y, t0: performance.now(), max, color });
+    }
+
+    // Meteoritos: cada ~5 s desde la oleada 2, marcan una zona y luego caen
+    // Cada 5 s cae un meteorito y un rayo; cada 2 niveles la frecuencia sube 5%
+    function hazardPeriod() {
+      return 5 / (1 + 0.05 * Math.floor((state.wave - 1) / 2));
+    }
+
+    function updateMeteors(dt) {
+      if (!state.meteors) state.meteors = [];
+      if (!state.bolts) state.bolts = [];
+      if (state.hazardTimer === undefined) state.hazardTimer = hazardPeriod();
+      state.hazardTimer -= dt;
+      if (state.hazardTimer <= 0) {
+        state.hazardTimer = hazardPeriod();
+        const spot = randomOpenPoint();
+        state.meteors.push({ x: spot.x, y: spot.y, t: 0.9, r: 48 });
+        const spot2 = randomOpenPoint();
+        state.bolts.push({ x: spot2.x, y: spot2.y, t: 1.5, flash: 0.4, struck: false });
+      }
+      const p = state.player;
+      for (let i = state.meteors.length - 1; i >= 0; i--) {
+        const m = state.meteors[i];
+        m.t -= dt;
+        if (m.t > 0) continue;
+        state.meteors.splice(i, 1);
+        if (Math.hypot(p.x - m.x, p.y - m.y) < m.r + p.radius) damagePlayer(30);
+        for (let j = state.enemies.length - 1; j >= 0; j--) {
+          const e = state.enemies[j];
+          if (Math.hypot(e.x - m.x, e.y - m.y) < m.r + e.radius) {
+            e.hp -= 15;
+            if (e.hp <= 0) killEnemyAt(j);
+          }
+        }
+        state.camera.shake = Math.min(14, state.camera.shake + 8);
+        addParticles(m.x, m.y, '#fb923c', 18, 260);
+        addShock(m.x, m.y, m.r, '#fb923c');
+        addCrater(m.x, m.y, 26);
+        pushImpact(m.x, m.y, 'meteor', 1000);
+        SoundEngine.impact();
+        spawnDebris(m.x, m.y, 9, 120, 260, '#a8a29e');
+      }
+    }
+
+    function drawMeteors() {
+      if (!state.meteors) return;
+      const topY = state.camera.y - (canvas.height / 2) / getCameraZoom() - 40;
+      const now = performance.now();
+      for (const m of state.meteors) {
+        const progress = Math.min(1, Math.max(0, 1 - m.t / 0.9));
+        const rockY = topY + (m.y - topY) * progress;
+        ctx.save();
+        // Zona de impacto
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.15)';
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.8)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // Sombra que crece al acercarse
+        const sr = 10 + 16 * progress;
+        ctx.fillStyle = `rgba(0, 0, 0, ${0.25 + 0.4 * progress})`;
+        ctx.beginPath();
+        ctx.ellipse(m.x, m.y, sr, sr * 0.45, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Estela de fuego
+        ctx.lineCap = 'round';
+        for (let k = -1; k <= 1; k++) {
+          ctx.globalAlpha = 0.25 + 0.2 * (1 - Math.abs(k));
+          ctx.strokeStyle = k === 0 ? '#fde68a' : '#fb923c';
+          ctx.lineWidth = k === 0 ? 5 : 3;
+          ctx.beginPath();
+          ctx.moveTo(m.x + k * 8, topY);
+          ctx.lineTo(m.x + k * 4, rockY);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        // Roca irregular que gira
+        ctx.translate(m.x, rockY);
+        ctx.rotate(now * 0.005 + m.x);
+        ctx.scale(1.2, 1.2);
+        ctx.fillStyle = '#57534e';
+        ctx.strokeStyle = '#a8a29e';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-22, -6);
+        ctx.lineTo(-10, -24);
+        ctx.lineTo(12, -22);
+        ctx.lineTo(24, -4);
+        ctx.lineTo(18, 16);
+        ctx.lineTo(0, 24);
+        ctx.lineTo(-18, 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#78716c';
+        ctx.beginPath();
+        ctx.arc(-4, -4, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function boltPoints(x, topY, y, segs) {
+      const pts = [];
+      for (let i = 0; i <= segs; i++) {
+        const py = topY + ((y - topY) * i) / segs;
+        const px = x + (i === 0 || i === segs ? 0 : (i % 2 ? 22 : -22) * (0.6 + ((i * 37) % 5) / 10));
+        pts.push([px, py]);
+      }
+      return pts;
+    }
+
+    function strokeBolt(pts, color, width, glow) {
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (glow) {
+        ctx.shadowColor = glow;
+        ctx.shadowBlur = 22;
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (const [x, y] of pts) ctx.lineTo(x, y);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+
+    // Tormenta eléctrica: 4 rayos por nivel en lugares aleatorios, del tamaño de la nave
+    function spawnLevelBolts(count) {
+      if (!state.bolts) state.bolts = [];
+      for (let i = 0; i < count; i++) {
+        const spot = randomOpenPoint();
+        state.bolts.push({ x: spot.x, y: spot.y, t: 4 + Math.random() * 14, flash: 0.4, struck: false });
+      }
+    }
+
+    function updateBolts(dt) {
+      if (!state.bolts) return;
+      const p = state.player;
+      for (let i = state.bolts.length - 1; i >= 0; i--) {
+        const b = state.bolts[i];
+        if (!b.struck) {
+          b.t -= dt;
+          if (b.t > 0) continue;
+          b.struck = true;
+          addCrater(b.x, b.y, 24);
+          pushImpact(b.x, b.y, 'bolt', 450);
+          SoundEngine.thunder();
+          b.flash = 0.4;
+          if (Math.hypot(p.x - b.x, p.y - b.y) < 48 + p.radius) damagePlayer(30);
+          for (let j = state.enemies.length - 1; j >= 0; j--) {
+            const e = state.enemies[j];
+            if (Math.hypot(e.x - b.x, e.y - b.y) < 48 + e.radius) {
+              e.hp -= 30;
+              if (e.hp <= 0) killEnemyAt(j);
+            }
+          }
+          addParticles(b.x, b.y, '#facc15', 14, 220);
+        } else {
+          b.flash -= dt;
+          if (b.flash <= 0) state.bolts.splice(i, 1);
+        }
+      }
+    }
+
+    function drawBolts() {
+      if (!state.bolts) return;
+      const topY = state.camera.y - (canvas.height / 2) / getCameraZoom() - 20;
+      for (const b of state.bolts) {
+        ctx.save();
+        if (!b.struck) {
+          if (b.t <= 1.5) {
+            const pulse = 0.5 + Math.sin(performance.now() * 0.02) * 0.3;
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.18)';
+            ctx.strokeStyle = `rgba(250, 204, 21, ${pulse})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 48, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          if (b.t <= 0.2) {
+            const prog = 1 - b.t / 0.2;
+            const yEnd = topY + (b.y - topY) * prog;
+            strokeBolt(boltPoints(b.x, topY, yEnd, 8), 'rgba(253, 224, 71, 0.5)', 12, '#facc15');
+            strokeBolt(boltPoints(b.x, topY, yEnd, 8), '#ffffff', 3, null);
+          }
+        } else {
+          const a = Math.max(0, b.flash / 0.4);
+          ctx.globalAlpha = a;
+          const pts = boltPoints(b.x, topY, b.y, 8);
+          strokeBolt(pts, '#fde047', 12, '#facc15');
+          strokeBolt(pts, '#ffffff', 4, null);
+          ctx.fillStyle = `rgba(250, 204, 21, ${0.45 * a})`;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 48, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function addCrater(x, y, r) {
+      if (!state.craters) state.craters = [];
+      state.craters.push({ x, y, r, t0: performance.now() });
+    }
+
+    function spawnDebris(x, y, count, minSpd, maxSpd, color) {
+      if (!state.debris) state.debris = [];
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = minSpd + Math.random() * (maxSpd - minSpd);
+        state.debris.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          rot: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 12,
+          size: 3 + Math.random() * 4,
+          life: 0.6 + Math.random() * 0.3,
+          color
+        });
+      }
+    }
+
+    function updateDebris(dt) {
+      if (!state.debris) return;
+      for (let i = state.debris.length - 1; i >= 0; i--) {
+        const d = state.debris[i];
+        d.life -= dt;
+        if (d.life <= 0) { state.debris.splice(i, 1); continue; }
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        d.vx *= Math.max(0, 1 - 3 * dt);
+        d.vy *= Math.max(0, 1 - 3 * dt);
+        d.rot += d.vr * dt;
+      }
+    }
+
+    function drawDebris() {
+      if (!state.debris) return;
+      for (const d of state.debris) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, d.life / 0.5));
+        ctx.translate(d.x, d.y);
+        ctx.rotate(d.rot);
+        ctx.fillStyle = d.color;
+        ctx.strokeStyle = '#44403c';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-d.size, -d.size * 0.4);
+        ctx.lineTo(d.size * 0.2, -d.size);
+        ctx.lineTo(d.size, d.size * 0.5);
+        ctx.lineTo(-d.size * 0.3, d.size * 0.8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Cráter: aparece al caer y desaparece 1 segundo después
+    function drawCraters() {
+      if (!state.craters) return;
+      const now = performance.now();
+      for (let i = state.craters.length - 1; i >= 0; i--) {
+        const c = state.craters[i];
+        const age = (now - c.t0) / 1000;
+        if (age >= 1) { state.craters.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = 1 - age;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y, c.r, c.r * 0.55, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(168, 162, 158, 0.7)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function pushImpact(x, y, kind, dur) {
+      if (!state.impactFx) state.impactFx = [];
+      const angs = [];
+      for (let i = 0; i < 6; i++) angs.push(i * (Math.PI / 3) + (Math.random() - 0.5) * 0.6);
+      state.impactFx.push({ x, y, kind, dur, t0: performance.now(), angs });
+    }
+
+    function drawImpactFx() {
+      if (!state.impactFx) return;
+      const now = performance.now();
+      for (let i = state.impactFx.length - 1; i >= 0; i--) {
+        const fx = state.impactFx[i];
+        const age = (now - fx.t0) / fx.dur;
+        if (age >= 1) { state.impactFx.splice(i, 1); continue; }
+        const fade = 1 - age;
+        ctx.save();
+        if (fx.kind === 'bolt') {
+          // Anillo, núcleo y ramas que se bifurcan
+          ctx.lineCap = 'round';
+          ctx.globalAlpha = fade;
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(fx.x, fx.y, 34 * (0.2 + age), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(fx.x, fx.y, 12 * fade + 2, 0, Math.PI * 2);
+          ctx.fill();
+          const L = 70 * Math.min(1, age * 2);
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 2.5;
+          for (const a of fx.angs) {
+            const ex = fx.x + Math.cos(a) * L;
+            const ey = fx.y + Math.sin(a) * L;
+            ctx.beginPath();
+            ctx.moveTo(fx.x, fx.y);
+            ctx.lineTo(ex, ey);
+            ctx.stroke();
+            const sx = fx.x + Math.cos(a) * L * 0.6;
+            const sy = fx.y + Math.sin(a) * L * 0.6;
+            const b1 = a + 0.6;
+            const b2 = a - 0.6;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx + Math.cos(b1) * L * 0.35, sy + Math.sin(b1) * L * 0.35);
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx + Math.cos(b2) * L * 0.35, sy + Math.sin(b2) * L * 0.35);
+            ctx.stroke();
+            ctx.lineWidth = 2.5;
+          }
+        } else {
+          // Impacto de meteorito: resplandor, onda, polvo que sube, brasas y chispas
+          ctx.globalAlpha = 0.85 * fade;
+          ctx.fillStyle = '#fb923c';
+          ctx.beginPath();
+          ctx.arc(fx.x, fx.y, 60 * (0.4 + 0.8 * Math.min(1, age * 3)), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 0.6 * fade;
+          ctx.strokeStyle = '#fdba74';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(fx.x, fx.y, 58 * age, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = fade;
+          ctx.fillStyle = '#fed7aa';
+          ctx.beginPath();
+          ctx.arc(fx.x, fx.y, 18 * fade + 2, 0, Math.PI * 2);
+          ctx.fill();
+          const puffs = [[-70, -60, 22], [60, -70, 18], [-30, -90, 16], [90, -40, 14]];
+          for (const [dx, dy, r] of puffs) {
+            ctx.globalAlpha = 0.7 * fade;
+            ctx.fillStyle = '#a8a29e';
+            ctx.beginPath();
+            ctx.arc(fx.x + dx * age, fx.y + dy * age, r * (0.3 + age * 1.5), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = '#fdba74';
+          for (let k = 0; k < 4; k++) {
+            const a = fx.angs[k];
+            ctx.globalAlpha = fade;
+            ctx.beginPath();
+            ctx.arc(fx.x + Math.cos(a) * 110 * age, fx.y + Math.sin(a) * 80 * age - 40 * age, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.strokeStyle = '#fde68a';
+          ctx.lineWidth = 2;
+          ctx.lineCap = 'round';
+          for (let k = 0; k < 4; k++) {
+            const a = fx.angs[k] + 0.4;
+            const len = 30 * Math.min(1, age * 3);
+            ctx.globalAlpha = fade;
+            ctx.beginPath();
+            ctx.moveTo(fx.x, fx.y);
+            ctx.lineTo(fx.x + Math.cos(a) * len, fx.y + Math.sin(a) * len * 0.6);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawHazards() {
+      drawImpactFx();
+      drawCraters();
+      drawMeteors();
+      drawBolts();
+      drawDebris();
+    }
+
+    // Dron de defensa verde: destruye proyectiles enemigos (3 impactos cada uno)
+    function defDronePos(p, d, count) {
+      const da = p.droneAngle + (Math.PI * 2 * d) / count + Math.PI / 3;
+      const r = DRONE_ORBIT + 14;
+      return { x: p.x + Math.cos(da) * r, y: p.y + Math.sin(da) * r };
+    }
+
+    function updateDefenseDrones(dt) {
+      const p = state.player;
+      if (!p || !p.defDrones) return;
+      if (!state.defShots) state.defShots = [];
+      for (let d = 0; d < p.defDrones; d++) {
+        p.defTimers[d] = (p.defTimers[d] || 0) - dt;
+        if (p.defTimers[d] > 0) continue;
+        const pos = defDronePos(p, d, p.defDrones);
+        let best = null;
+        let bestD = 320;
+        for (const eb of state.enemyBullets) {
+          const dist = Math.hypot(eb.x - pos.x, eb.y - pos.y);
+          if (dist < bestD) { bestD = dist; best = eb; }
+        }
+        if (best) {
+          best.hits = (best.hits || 0) + 1;
+          state.defShots.push({ x1: pos.x, y1: pos.y, x2: best.x, y2: best.y, t0: performance.now() });
+          if (best.hits >= 3) {
+            addParticles(best.x, best.y, '#4ade80', 6, 140);
+            const idx = state.enemyBullets.indexOf(best);
+            if (idx >= 0) state.enemyBullets.splice(idx, 1);
+          }
+          p.defTimers[d] = 0.35;
+          SoundEngine.drone();
+        }
+      }
+    }
+
+    function drawDefenseDrones() {
+      const p = state.player;
+      if (!p || !p.defDrones) return;
+      ctx.save();
+      for (let d = 0; d < p.defDrones; d++) {
+        const pos = defDronePos(p, d, p.defDrones);
+        let aim = p.droneAngle;
+        let target = null;
+        let bestD = 320;
+        for (const eb of state.enemyBullets) {
+          const dist = Math.hypot(eb.x - pos.x, eb.y - pos.y);
+          if (dist < bestD) { bestD = dist; target = eb; }
+        }
+        if (target) aim = Math.atan2(target.y - pos.y, target.x - pos.x);
+        ctx.save();
+        ctx.translate(pos.x, pos.y);
+        ctx.fillStyle = '#4ade80';
+        ctx.strokeStyle = '#14532d';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.rotate(aim);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(6, -3, 13, 6);
+        ctx.fillStyle = '#bbf7d0';
+        ctx.fillRect(17, -1.5, 3, 3);
+        ctx.restore();
+      }
+      if (state.defShots) {
+        const now = performance.now();
+        for (let i = state.defShots.length - 1; i >= 0; i--) {
+          const sh = state.defShots[i];
+          const age = (now - sh.t0) / 180;
+          if (age >= 1) { state.defShots.splice(i, 1); continue; }
+          ctx.globalAlpha = 1 - age;
+          ctx.strokeStyle = '#86efac';
+          ctx.shadowColor = '#4ade80';
+          ctx.shadowBlur = 10;
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.moveTo(sh.x1, sh.y1);
+          ctx.lineTo(sh.x2, sh.y2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
     function getBlackHoleTier() {
       return Math.floor(state.wave / 5);
     }
@@ -2434,15 +3142,15 @@
     // Agujero negro: aparece en un punto aleatorio y cruza el mapa en línea recta
     function spawnBlackHole() {
       const tier = getBlackHoleTier();
-      const x = 200 + Math.random() * (WORLD_W - 400);
-      const y = 200 + Math.random() * (WORLD_H - 400);
-      state.blackHole = {
-        x,
-        y,
-        heading: Math.random() * Math.PI * 2,
-        speed: 160 + tier * 20,
-        phase: 0
-      };
+      const side = Math.floor(Math.random() * 4);
+      const alongX = 200 + Math.random() * (WORLD_W - 400);
+      const alongY = 200 + Math.random() * (WORLD_H - 400);
+      let x, y, heading;
+      if (side === 0) { x = -150; y = alongY; heading = 0; }              // entra por la izquierda
+      else if (side === 1) { x = WORLD_W + 150; y = alongY; heading = Math.PI; } // entra por la derecha
+      else if (side === 2) { x = alongX; y = -150; heading = Math.PI / 2; }      // entra por arriba
+      else { x = alongX; y = WORLD_H + 150; heading = -Math.PI / 2; }            // entra por abajo
+      state.blackHole = { x, y, heading, speed: 160 + tier * 20, phase: 0 };
       showToast('¡AGUJERO NEGRO DETECTADO!');
     }
 
@@ -2481,7 +3189,7 @@
         const d = Math.hypot(dx, dy);
         if (d > pullR || d < 0.001) return d;
         const k = 1 - d / pullR;
-        const f = maxForce * k * k;
+        const f = maxForce * k;
         ent.x += (dx / d) * f * dt;
         ent.y += (dy / d) * f * dt;
         return d;
@@ -2489,11 +3197,11 @@
 
       // Jugador: tirón 130 (menor que su velocidad 265) y ~12 de daño por segundo en el núcleo
       const dmgMult = 1 + (tier - 1) * 0.5;
-      const dPlayer = pullOf(p, 170);
+      const dPlayer = pullOf(p, 250);
       p.bhSlow = dPlayer < pullR ? 0.6 : 1;
       resolveWallCollision(p);
       if (dPlayer < coreR) {
-        p.bhAcc = (p.bhAcc || 0) + 12 * dmgMult * dt;
+        p.bhAcc = (p.bhAcc || 0) + 20 * dmgMult * dt;
         if (p.bhAcc >= 2 && p.invulnTimer <= 0) {
           damagePlayer(Math.floor(p.bhAcc));
           p.bhAcc = 0;
@@ -2503,11 +3211,11 @@
       // Enemigos: son atraídos y reciben 45 de daño por segundo dentro del núcleo (los jefes no)
       for (let i = state.enemies.length - 1; i >= 0; i--) {
         const e = state.enemies[i];
-        const d = pullOf(e, 230);
+        const d = pullOf(e, 340);
         e.bhSlow = d < pullR ? 0.6 : 1;
         if (e.isBoss) continue;
         if (d < coreR) {
-          e.hp -= 45 * dmgMult * dt;
+          e.hp -= 70 * dmgMult * dt;
           if (e.hp <= 0) killEnemyAt(i);
         }
       }
@@ -2515,11 +3223,11 @@
       // Proyectiles: se atraen y se absorben al entrar en el núcleo
       for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
         const b = state.enemyBullets[i];
-        if (pullOf(b, 70) < coreR) state.enemyBullets.splice(i, 1);
+        if (pullOf(b, 70) < coreR * 1.4) state.enemyBullets.splice(i, 1);
       }
       for (let i = state.bullets.length - 1; i >= 0; i--) {
         const b = state.bullets[i];
-        if (pullOf(b, 70) < coreR) state.bullets.splice(i, 1);
+        if (pullOf(b, 70) < coreR * 1.4) state.bullets.splice(i, 1);
       }
     }
 
@@ -2616,7 +3324,8 @@
           y: r * TILE_SIZE + TILE_SIZE / 2 + dr * TILE_SIZE / 2,
           angle: Math.atan2(dr, dc),
           ext: 0,
-          lunge: 0
+          lunge: 0,
+          mega: 0
         });
         added++;
       }
@@ -2627,20 +3336,25 @@
       if (!state.spikes || state.spikes.length === 0) return;
       p.spikeTick = Math.max(0, (p.spikeTick || 0) - dt);
 
-      // Cada 5 segundos, el 30% de las púas al azar se estira hacia adelante
+      // Cada 5 segundos: 30% se estira normal y 10% se estira 6 veces su tamaño
       if (state.spikeGrowTimer === undefined) state.spikeGrowTimer = 5;
       state.spikeGrowTimer -= dt;
       if (state.spikeGrowTimer <= 0) {
         state.spikeGrowTimer = 5;
-        const count = Math.max(1, Math.round(state.spikes.length * 0.3));
-        const idx = state.spikes.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, count);
-        for (const i of idx) state.spikes[i].lunge = 2;
+        const n = state.spikes.length;
+        const idx = state.spikes.map((_, i) => i).sort(() => Math.random() - 0.5);
+        const normalCount = Math.max(1, Math.round(n * 0.3));
+        const megaCount = Math.max(1, Math.round(n * 0.1));
+        for (const i of idx.slice(0, normalCount)) state.spikes[i].lunge = 2;
+        for (const i of idx.slice(0, megaCount)) state.spikes[i].mega = 2;
       }
 
       for (const sp of state.spikes) {
-        // Permanece estirada 2 segundos y luego vuelve a su posición original
         if (sp.lunge > 0) sp.lunge = Math.max(0, sp.lunge - dt);
-        const target = sp.lunge > 0 ? 34 : 0;
+        if (sp.mega > 0) sp.mega = Math.max(0, sp.mega - dt);
+
+        // Estirada normal: 34 px; estirada x6: 110 px extra (22 base x6 = 132 total)
+        const target = sp.mega > 0 ? 110 : (sp.lunge > 0 ? 34 : 0);
         sp.ext += (target - sp.ext) * Math.min(1, 10 * dt);
 
         // Choque contra el segmento de la púa (base a punta)
@@ -2656,6 +3370,32 @@
             p.spikeTick = 0.8;
           }
           break;
+        }
+      }
+    }
+
+    function spikeTouches(sp, x, y, radius) {
+      const dx = Math.cos(sp.angle);
+      const dy = Math.sin(sp.angle);
+      const len = 22 + sp.ext;
+      const t = Math.max(0, Math.min(len, (x - sp.x) * dx + (y - sp.y) * dy));
+      return Math.hypot(x - (sp.x + dx * t), y - (sp.y + dy * t)) < radius;
+    }
+
+    function updateSpikeEnemies(dt) {
+      if (!state.spikes || state.spikes.length === 0) return;
+      for (let j = state.enemies.length - 1; j >= 0; j--) {
+        const e = state.enemies[j];
+        e.spikeCd = Math.max(0, (e.spikeCd || 0) - dt);
+        if (e.spikeCd > 0) continue;
+        for (const sp of state.spikes) {
+          if (spikeTouches(sp, e.x, e.y, e.radius + 6)) {
+            e.hp -= 16;
+            e.spikeCd = 0.8;
+            addParticles(e.x, e.y, '#ef4444', 5, 120);
+            if (e.hp <= 0 && !e.isBoss) killEnemyAt(j);
+            break;
+          }
         }
       }
     }
@@ -2716,6 +3456,8 @@
       if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt);
       if (p.dashTimer > 0) p.dashTimer = Math.max(0, p.dashTimer - dt);
       if (p.dashFire > 0) p.dashFire = Math.max(0, p.dashFire - dt);
+      if (p.immortalTimer > 0) p.immortalTimer = Math.max(0, p.immortalTimer - dt);
+      if (p.immCooldown > 0) p.immCooldown = Math.max(0, p.immCooldown - dt);
       if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
 
       const moveSpeed = (p.dashTimer > 0 ? p.speed * 2.55 : p.speed) * (p.bhSlow || 1);
@@ -2835,9 +3577,22 @@
         e.angle = Math.atan2(p.y - e.y, p.x - e.x);
         resolveWallCollision(e);
 
-        // Melee contact damage
+        // Choque: con escudo invencible la nave enemiga recibe tu daño actual; si no, te golpea
+        e.immHitCd = Math.max(0, (e.immHitCd || 0) - dt);
         if (Math.hypot(p.x - e.x, p.y - e.y) < p.radius + e.radius) {
-          damagePlayer(e.isBoss ? 22 : 14);
+          if (p.immortalTimer > 0) {
+            if (e.immHitCd <= 0) {
+              e.hp -= p.damage;
+              e.immHitCd = 0.4;
+              addParticles(e.x, e.y, '#facc15', 8, 160);
+              if (e.hp <= 0) {
+                killEnemyAt(i);
+                continue;
+              }
+            }
+          } else {
+            damagePlayer(e.isBoss ? 22 : 14);
+          }
         }
 
         // Ranged firing
@@ -2850,6 +3605,11 @@
 
       updateBlackHole(dt);
       updateSpikes(dt);
+      updateSpikeEnemies(dt);
+      updateMeteors(dt);
+      updateDebris(dt);
+      updateBolts(dt);
+      updateDefenseDrones(dt);
       updateDoors(dt);
       updateDashStreaks(dt);
 
@@ -2873,6 +3633,7 @@
             const effectiveDmg = Math.max(1, Math.round(b.damage * (1 - (e.damageReduction || 0))));
             e.hp -= effectiveDmg;
             addParticles(b.x, b.y, e.color, 4, 110);
+            addParticles(b.x, b.y, '#facc15', 5, 150);
 
             if (e.hp <= 0) {
               SoundEngine.explosion();
@@ -3075,6 +3836,27 @@
       ctx.restore();
     }
 
+    function drawImmortalAura(p) {
+      if (!p || p.immortalTimer <= 0) return;
+      const pulse = 0.75 + Math.sin(performance.now() * 0.012) * 0.25;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.shadowColor = '#facc15';
+      ctx.shadowBlur = 18;
+      ctx.strokeStyle = '#facc15';
+      ctx.globalAlpha = pulse;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 58, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = pulse * 0.35;
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 58, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     function drawPlayerMecha(p) {
       const jit = getHitJitter(p);
       ctx.save();
@@ -3176,6 +3958,10 @@
     function drawEnemy(e) {
       ctx.save();
       ctx.translate(e.x, e.y);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+      ctx.beginPath();
+      ctx.ellipse(0, e.radius * 1.1, e.radius * 1.5, e.radius * 0.6, 0, 0, Math.PI * 2);
+      ctx.fill();
 
       if (e.isBoss) {
         // Boss Aura
@@ -3337,6 +4123,17 @@
         ctx.stroke();
       }
 
+      // Fondo de estrellas
+      for (let i = 0; i < 260; i++) {
+        const sx = ((i * 7919) % 1000) / 1000 * WORLD_W;
+        const sy = ((i * 104729) % 1000) / 1000 * WORLD_H;
+        const sr = 0.8 + ((i * 31) % 10) / 10;
+        ctx.fillStyle = `rgba(226, 232, 240, ${0.25 + ((i * 17) % 10) / 20})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       // High-visibility Labyrinth Walls
       for (let r = 0; r < MAZE_ROWS; r++) {
         for (let c = 0; c < MAZE_COLS; c++) {
@@ -3346,9 +4143,12 @@
             ctx.fillStyle = '#24344d';
             ctx.fillRect(wx + 2, wy + 2, TILE_SIZE - 4, TILE_SIZE - 4);
 
+            ctx.shadowColor = '#f5b942';
+            ctx.shadowBlur = 12;
             ctx.strokeStyle = '#f5b942';
             ctx.lineWidth = 2.5;
             ctx.strokeRect(wx + 3, wy + 3, TILE_SIZE - 6, TILE_SIZE - 6);
+            ctx.shadowBlur = 0;
 
             ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
             ctx.lineWidth = 1.5;
@@ -3406,9 +4206,14 @@
       drawDashStreaks();
       drawSpikes();
       drawBlackHole();
+      drawHazards();
+      drawDefenseDrones();
       drawLaserBeams();
+      drawShockwaves();
+      drawBossIndicator();
       drawPlayerMecha(state.player);
       drawShipStatus(state.player);
+      drawImmortalAura(state.player);
 
       // Particles
       for (const pt of state.particles) {
@@ -3787,10 +4592,15 @@
       const k = e.key.toLowerCase();
       state.keys[k] = true;
 
-      if (e.code === 'Space' || e.key === 'Shift') {
+      if (e.code === 'Space') {
         if (state.mode === 'playing') {
           e.preventDefault();
           triggerDash();
+        }
+      } else if (e.key === 'Enter') {
+        if (state.mode === 'playing') {
+          e.preventDefault();
+          triggerImmortal();
         }
       } else if (k === 'f') {
         if (state.mode === 'playing') toggleAutoFire();
@@ -3926,7 +4736,7 @@
     // EDITOR DE CONTROLES TÁCTILES (posición, tamaño y transparencia)
     // =========================================================================
     const LAYOUT_KEY = 'aegis_controls_v1';
-    const LAYOUT_KEYS = ['joy', 'dash', 'map'];
+    const LAYOUT_KEYS = ['joy', 'dash', 'map', 'imm'];
     let isLayoutEditing = false;
     let layoutDraft = null;
     let layoutSel = 'joy';
@@ -3935,7 +4745,8 @@
     const layoutEls = {
       joy: () => document.getElementById('joystick-zone'),
       dash: () => document.getElementById('btn-touch-dash'),
-      map: () => document.getElementById('minimap-canvas')
+      map: () => document.getElementById('minimap-canvas'),
+      imm: () => document.getElementById('btn-immortal')
     };
 
     function readSavedLayout() {
@@ -3965,7 +4776,7 @@
         el.style.width = cfg.size + 'px';
         el.style.height = cfg.size + 'px';
         el.style.opacity = String(cfg.op);
-        if (k === 'dash') el.style.fontSize = Math.max(9, Math.round(cfg.size * 0.17)) + 'px';
+        if (k === 'dash' || k === 'imm') el.style.fontSize = Math.max(9, Math.round(cfg.size * 0.17)) + 'px';
       }
     }
 
@@ -4052,6 +4863,10 @@
       layoutSel = 'map';
       syncLayoutSliders();
     });
+    document.getElementById('lay-sel-imm').addEventListener('click', () => {
+      layoutSel = 'imm';
+      syncLayoutSliders();
+    });
     document.getElementById('lay-size').addEventListener('input', (e) => {
       const v = parseFloat(e.target.value);
       const cfg = layoutDraft[layoutSel];
@@ -4081,6 +4896,9 @@
     });
 
     bindTap('btn-layout', openLayoutEditor);
+    bindTap('btn-help', () => document.getElementById('help-modal').classList.add('active'));
+    bindTap('btn-help-close', () => document.getElementById('help-modal').classList.remove('active'));
+    bindTap('btn-immortal', () => triggerImmortal());
 
     // Vista previa de cada nave dentro de su botón
     function renderSkinPreviews() {
@@ -4121,6 +4939,7 @@
         update(dt);
         render();
         updateDashButton();
+        updateImmortalButton();
       } catch (err) {
         console.error('Frame error:', err);
       }
