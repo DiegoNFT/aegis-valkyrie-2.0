@@ -1129,7 +1129,7 @@
       </div>
 
       <div class="leaderboard-box">
-        <h4>Registro de Pilotos (Top 5 Local)</h4>
+        <h4>Registro de Pilotos (Top 10)</h4>
         <div id="leaderboard-list"><div style="font-size:12px;color:#94a3b8;">Sin récords guardados todavía. ¡Sé el primero!</div></div>
       </div>
 
@@ -1139,6 +1139,8 @@
     </div>
   </div>
 
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script>
     // =========================================================================
     // 1. WEB AUDIO SYNTHESIZER (METAL SLUG 4/4 MARCH & DOOM BOSS RIFFS + SFX)
@@ -3544,6 +3546,64 @@
       }
     }
 
+    // =========================================================================
+    // RANKING ONLINE (Firebase Firestore)
+    // Pega aquí el objeto firebaseConfig de tu proyecto. Mientras sea null,
+    // el ranking se guarda solo en este navegador.
+    // =========================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAmlvEPck9oPenrrZST1_ja1qkWxLW6cdY",
+      authDomain: "aegis-valkyrie.firebaseapp.com",
+      projectId: "aegis-valkyrie",
+      storageBucket: "aegis-valkyrie.firebasestorage.app",
+      messagingSenderId: "125486450622",
+      appId: "1:125486450622:web:d2898a618a892cbec0dbef",
+      measurementId: "G-N3SNF98DTJ"
+    };
+    // Ejemplo: const FIREBASE_CONFIG = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };
+
+    let rankDb = null;
+    let onlineScores = [];
+
+    function initRanking() {
+      if (!FIREBASE_CONFIG || typeof firebase === 'undefined') return false;
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        rankDb = firebase.firestore();
+        return true;
+      } catch (e) {
+        console.error('Firebase no pudo iniciar:', e);
+        return false;
+      }
+    }
+
+    async function fetchTopScores() {
+      if (!rankDb) return;
+      try {
+        const snap = await rankDb.collection('scores').orderBy('score', 'desc').limit(10).get();
+        onlineScores = snap.docs.map((d) => d.data());
+        renderLeaderboard();
+      } catch (e) {
+        console.error('No se pudo cargar el ranking:', e);
+      }
+    }
+
+    async function submitOnlineScore(entry) {
+      if (!rankDb) return false;
+      try {
+        await rankDb.collection('scores').add({
+          name: entry.name,
+          score: entry.score,
+          wave: entry.wave,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        return true;
+      } catch (e) {
+        console.error('No se pudo enviar el récord:', e);
+        return false;
+      }
+    }
+
     function saveHighScore() {
       const input = document.getElementById('pilot-name-input');
       const pilot = (input && input.value.trim()) ? input.value.trim() : 'Piloto Aegis';
@@ -3554,14 +3614,21 @@
       try {
         localStorage.setItem(LB_STORAGE_KEY, JSON.stringify(top5));
       } catch (e) {}
-      renderLeaderboard();
-      showToast('¡RÉCORD GUARDADO EN EL HANGAR!');
+      if (rankDb) {
+        submitOnlineScore({ name: pilot, score: state.score, wave: state.wave }).then((ok) => {
+          showToast(ok ? '¡RÉCORD ENVIADO AL RANKING ONLINE!' : 'No se pudo enviar el récord');
+          fetchTopScores();
+        });
+      } else {
+        renderLeaderboard();
+        showToast('¡RÉCORD GUARDADO EN EL HANGAR!');
+      }
     }
 
     function renderLeaderboard() {
       const box = document.getElementById('leaderboard-list');
       if (!box) return;
-      const list = loadLeaderboard();
+      const list = rankDb ? onlineScores : loadLeaderboard();
       if (list.length === 0) {
         box.innerHTML = '<div style="font-size:12px;color:#94a3b8;">Sin récords guardados todavía. ¡Sé el primero!</div>';
         return;
@@ -4040,6 +4107,9 @@
 
     // Aplica el diseño guardado al abrir el juego
     applyControlLayout(readSavedLayout());
+
+    // Conecta el ranking online si hay configuración de Firebase
+    if (initRanking()) fetchTopScores();
 
     let lastTimestamp = 0;
     function gameLoop(timestamp) {
