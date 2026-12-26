@@ -83,8 +83,8 @@
     }
 
     .mecha-stats {
-      min-width: 230px;
-      max-width: 290px;
+      min-width: clamp(180px, 30vw, 230px);
+      max-width: clamp(220px, 34vw, 290px);
     }
 
     .row-between {
@@ -95,7 +95,7 @@
     }
 
     .mecha-title {
-      font-size: 12px;
+      font-size: clamp(10px, 1.4vw, 12px);
       font-weight: 800;
       letter-spacing: 0.08em;
       color: var(--accent-gold);
@@ -111,7 +111,7 @@
     .bar-label {
       display: flex;
       justify-content: space-between;
-      font-size: 10px;
+      font-size: clamp(9px, 1.2vw, 10px);
       font-weight: 700;
       color: var(--text-muted);
       margin-top: 5px;
@@ -327,8 +327,8 @@
     }
 
     #joystick-zone {
-      width: 104px;
-      height: 104px;
+      width: clamp(84px, 24vmin, 124px);
+      height: clamp(84px, 24vmin, 124px);
       border-radius: 50%;
       background: rgba(15, 23, 42, 0.55);
       border: 2px solid rgba(56, 189, 248, 0.4);
@@ -365,16 +365,16 @@
       transform: translateX(-50%);
       z-index: 11;
       pointer-events: auto;
-      width: 116px;
-      height: 116px;
+      width: clamp(96px, 26vmin, 140px);
+      height: clamp(96px, 26vmin, 140px);
       border-radius: 12px;
       background: rgba(7, 11, 20, 0.88);
       border: 1px solid rgba(245, 185, 66, 0.5);
     }
 
     #btn-touch-dash {
-      width: 66px;
-      height: 66px;
+      width: clamp(54px, 15vmin, 80px);
+      height: clamp(54px, 15vmin, 80px);
       border-radius: 50%;
       background: radial-gradient(circle at 30% 30%, #e879f9, #9333ea);
       border: 2px solid #f5d0fe;
@@ -586,8 +586,8 @@
     #btn-immortal {
       position: relative;
       overflow: hidden;
-      width: 66px;
-      height: 66px;
+      width: clamp(54px, 15vmin, 80px);
+      height: clamp(54px, 15vmin, 80px);
       border-radius: 50%;
       background: radial-gradient(circle at 30% 30%, #fde68a, #b45309);
       border: 2px solid #fef3c7;
@@ -3129,8 +3129,15 @@
       }
     }
 
+    // Zoom continuo: 0.42 en móviles verticales, 0.46 en escritorio, con ajuste por altura y orientación
     function getCameraZoom() {
-      return window.innerWidth < 768 ? 0.42 : 0.46;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const t = Math.max(0, Math.min(1, (w - 390) / (948 - 390)));
+      let z = 0.42 + t * 0.04;
+      if (h < 460) z *= 1.08;         // móvil horizontal: se ve un poco más de cerca
+      if (h > w * 1.6) z *= 0.94;     // pantallas muy altas: algo más de mundo a la vista
+      return Math.min(0.54, Math.max(0.38, z));
     }
 
     // =========================================================================
